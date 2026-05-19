@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détails de la Partie</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        h1, h2, h3 {
+            color: #333;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            margin-right: 15px;
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav-links a:hover {
+            background-color: #0056b3;
+        }
+        .game-info {
+            background-color: white;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .info-item {
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-left: 4px solid #007bff;
+        }
+        .info-item strong {
+            display: block;
+            color: #007bff;
+            margin-bottom: 5px;
+        }
+        .moves-section {
+            background-color: white;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .move-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #ddd;
+            background-color: #f9f9f9;
+        }
+        .move-content {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+        }
+        .move-main {
+            flex: 1;
+            min-width: 0;
+        }
+        .mini-board-wrapper {
+            width: 176px;
+            flex-shrink: 0;
+        }
+        .mini-board {
+            width: 160px;
+            height: 160px;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            border: 2px solid #333;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #333;
+        }
+        .mini-square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            line-height: 1;
+            user-select: none;
+        }
+        .mini-square.light {
+            background-color: #f0d9b5;
+        }
+        .mini-square.dark {
+            background-color: #b58863;
+        }
+        .mini-square.highlight-from {
+            box-shadow: inset 0 0 0 2px rgba(255, 193, 7, 0.95);
+        }
+        .mini-square.highlight-to {
+            box-shadow: inset 0 0 0 2px rgba(40, 167, 69, 0.95);
+        }
+        .mini-fen-note {
+            margin-top: 6px;
+            font-size: 0.8em;
+            color: #666;
+            line-height: 1.2;
+        }
+        .mini-board-empty {
+            width: 160px;
+            height: 160px;
+            border: 2px dashed #aaa;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 0.85em;
+            text-align: center;
+            padding: 8px;
+            background-color: #f0f0f0;
+        }
+        @media (max-width: 860px) {
+            .move-content {
+                flex-direction: column;
+            }
+            .mini-board-wrapper {
+                width: 100%;
+            }
+        }
+        .move-item.white {
+            border-left-color: #f0f0f0;
+        }
+        .move-item.black {
+            border-left-color: #333;
+        }
+        .move-number {
+            font-weight: bold;
+            color: #007bff;
+            font-size: 1.1em;
+        }
+        .move-played {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.05em;
+        }
+        .move-best {
+            color: #dc3545;
+        }
+        .accuracy {
+            padding: 5px 10px;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            display: inline-block;
+        }
+        .accuracy-excellent { background-color: #28a745; }
+        .accuracy-good { background-color: #17a2b8; }
+        .accuracy-fair { background-color: #ffc107; color: #333; }
+        .accuracy-poor { background-color: #dc3545; }
+        .eval {
+            font-family: monospace;
+            font-weight: bold;
+        }
+        .eval-positive { color: #28a745; }
+        .eval-negative { color: #dc3545; }
+        .legal-moves {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .legal-move-item {
+            padding: 8px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <h1>Détails de la Partie</h1>
+    
+    <div class="nav-links">
+        <a href="/">🏠 Accueil</a>
+        <a href="/history">📋 Historique</a>
+        <a href="/statistics">📊 Statistiques</a>
+    </div>
+    
+    <div class="game-info">
+        <h2>Informations de la Partie</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <strong>Événement:</strong>
+                {{ game.event or "N/A" }}
+            </div>
+            <div class="info-item">
+                <strong>Résultat:</strong>
+                {{ game.result or "N/A" }}
+            </div>
+            <div class="info-item">
+                <strong>Blanc:</strong>
+                {{ game.white_player or "?" }}
+                {% if game.white_elo %}({{ game.white_elo }}){% endif %}
+            </div>
+            <div class="info-item">
+                <strong>Noir:</strong>
+                {{ game.black_player or "?" }}
+                {% if game.black_elo %}({{ game.black_elo }}){% endif %}
+            </div>
+            <div class="info-item">
+                <strong>Date:</strong>
+                {{ game.game_date or "N/A" }}
+            </div>
+            <div class="info-item">
+                <strong>Site:</strong>
+                {{ game.site or "N/A" }}
+            </div>
+            <div class="info-item">
+                <strong>Variante:</strong>
+                {{ game.variant or "Standard" }}
+            </div>
+            <div class="info-item">
+                <strong>Contrôle de temps:</strong>
+                {{ game.time_control or "N/A" }}
+            </div>
+        </div>
+    </div>
+    
+    <div class="game-info">
+        <h2>Contexte d'Analyse</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <strong>Moteur:</strong>
+                {{ game.engine_name }} {{ game.engine_version or "" }}
+            </div>
+            <div class="info-item">
+                <strong>Profondeur:</strong>
+                {{ game.analysis_depth }}
+            </div>
+            <div class="info-item">
+                <strong>Threads:</strong>
+                {{ game.threads }}
+            </div>
+            <div class="info-item">
+                <strong>Hash:</strong>
+                {{ game.hash_mb }} MB
+            </div>
+            <div class="info-item">
+                <strong>Mode MultiPV:</strong>
+                {% if game.fast_mode %}Activé ({{ game.multipv_cap }}){% else %}Désactivé{% endif %}
+            </div>
+            <div class="info-item">
+                <strong>Temps d'analyse:</strong>
+                {{ "%.2f"|format(game.total_analysis_time_seconds) }} s
+            </div>
+            <div class="info-item">
+                <strong>Date d'analyse:</strong>
+                {{ game.analysis_timestamp }}
+            </div>
+        </div>
+    </div>
+
+    <div class="game-info">
+        <h2>Résumé Global de l'Analyse</h2>
+        <div class="info-grid">
+            <div class="info-item">
+                <strong>Total Centipawn Loss (Blanc):</strong>
+                {{ "%.1f"|format(game.white_total_centipawn_loss or 0.0) }} cp
+            </div>
+            <div class="info-item">
+                <strong>Total Centipawn Loss (Noir):</strong>
+                {{ "%.1f"|format(game.black_total_centipawn_loss or 0.0) }} cp
+            </div>
+            <div class="info-item">
+                <strong>Précision moyenne (Blanc):</strong>
+                {{ "%.2f"|format(game.white_average_move_accuracy or 0.0) }}%
+            </div>
+            <div class="info-item">
+                <strong>Précision moyenne (Noir):</strong>
+                {{ "%.2f"|format(game.black_average_move_accuracy or 0.0) }}%
+            </div>
+        </div>
+
+        <h3 style="margin-top: 20px;">Résumé des Catégories de Coups</h3>
+        <table style="width: 100%; border-collapse: collapse; background: #fff;">
+            <thead>
+                <tr>
+                    <th style="text-align: left; padding: 10px; border-bottom: 1px solid #ddd;">Catégorie</th>
+                    <th style="text-align: right; padding: 10px; border-bottom: 1px solid #ddd;">Blanc</th>
+                    <th style="text-align: right; padding: 10px; border-bottom: 1px solid #ddd;">Noir</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee;">Imprécision</td>
+                    <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">{{ game.white_inaccuracy_count or 0 }}</td>
+                    <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">{{ game.black_inaccuracy_count or 0 }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee;">Erreur</td>
+                    <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">{{ game.white_mistake_count or 0 }}</td>
+                    <td style="padding: 10px; text-align: right; border-bottom: 1px solid #eee;">{{ game.black_mistake_count or 0 }}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px;">Gaffe</td>
+                    <td style="padding: 10px; text-align: right;">{{ game.white_blunder_count or 0 }}</td>
+                    <td style="padding: 10px; text-align: right;">{{ game.black_blunder_count or 0 }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="game-info">
+        <h2>Graphiques</h2>
+        <div style="position: relative; height: 320px;">
+            <canvas id="evalChart"></canvas>
+        </div>
+    </div>
+
+    <div class="moves-section">
+        <h2>Coups Analysés</h2>
+        
+        {% if moves %}
+            {% for move in moves %}
+            <div class="move-item {% if move.move_color == 'White' %}white{% else %}black{% endif %}">
+                <div class="move-content">
+                    <div class="move-main">
+                        <div class="move-number">Coup {{ move.move_number }} ({{ move.move_color }})</div>
+                        
+                        <div style="margin-top: 10px;">
+                            <span class="move-played">{{ move.played_move }}</span>
+                            <span class="eval {% if move.played_eval[0] == '+' %}eval-positive{% else %}eval-negative{% endif %}">
+                                {{ move.played_eval }}
+                            </span>
+                            
+                            {% if not move.is_best_move %}
+                            <span class="move-best">
+                                (Meilleur: {{ move.best_move }} {{ move.best_eval }})
+                            </span>
+                            {% else %}
+                            <span style="color: #28a745; font-weight: bold;">✓ Meilleur coup</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div style="margin-top: 10px;">
+                            {% set accuracy = move.move_accuracy_percent %}
+                            {% if accuracy >= 90 %}
+                                {% set acc_class = 'accuracy-excellent' %}
+                            {% elif accuracy >= 70 %}
+                                {% set acc_class = 'accuracy-good' %}
+                            {% elif accuracy >= 50 %}
+                                {% set acc_class = 'accuracy-fair' %}
+                            {% else %}
+                                {% set acc_class = 'accuracy-poor' %}
+                            {% endif %}
+                            
+                            <span class="accuracy {{ acc_class }}">Précision: {{ accuracy }}%</span>
+                            
+                            {% if move.move_category %}
+                            <span style="margin-left: 10px; color: #dc3545; font-weight: bold;">
+                                {{ move.move_category }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        
+                        <div style="margin-top: 10px; font-size: 0.9em;">
+                            <strong>Perte en centipawns:</strong> {{ "%.0f"|format(move.centipawn_loss) }} cp
+                            <span style="margin-left: 15px;">
+                                <strong>Temps:</strong> {{ "%.2f"|format(move.move_elapsed_seconds) }} s
+                            </span>
+                        </div>
+                        
+                        <div style="margin-top: 10px;">
+                            <strong>Coups légaux ({{ move.num_legal_moves }}):</strong>
+                            <span>{{ move.legal_moves | join(', ') }}</span>
+                        </div>
+                        
+                        {% if move.legal_moves_evaluations %}
+                        <div style="margin-top: 10px;">
+                            <strong>Évaluations des coups légaux:</strong>
+                            <span>
+                                {% for eval_item in move.legal_moves_evaluations %}
+                                    {{ eval_item.move }} → {{ eval_item.eval }}{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mini-board-wrapper">
+                        {% if move.fen_after %}
+                        <div
+                            class="mini-board"
+                            data-fen="{{ move.fen_after|e }}"
+                            data-from="{{ (move.played_from_square or '')|e }}"
+                            data-to="{{ (move.played_to_square or '')|e }}"
+                        ></div>
+                        <div class="mini-fen-note">Position après le coup</div>
+                        {% else %}
+                        <div class="mini-board-empty">FEN indisponible</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <p>Aucun coup trouvé.</p>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            /* ---------- Eval chart ---------- */
+            function parseEval(s) {
+                s = (s || "").trim();
+                if (s.startsWith("#")) {
+                    const n = parseInt(s.replace("#", "").trim(), 10);
+                    return isNaN(n) ? 0 : (n >= 0 ? 10 : -10);
+                }
+                const v = parseFloat(s);
+                return isNaN(v) ? 0 : Math.max(-10, Math.min(10, v));
+            }
+
+            const moveLabels = [
+                {% for move in moves -%}
+                "{{ move.move_number }}{{ '(B)' if move.move_color == 'White' else '(N)' }}"
+                {%- if not loop.last %}, {% endif %}
+                {%- endfor %}
+            ];
+
+            const rawEvals = [
+                {% for move in moves -%}
+                {{ move.played_eval | tojson }}
+                {%- if not loop.last %}, {% endif %}
+                {%- endfor %}
+            ];
+
+            const evalValues = rawEvals.map(parseEval);
+
+            const evalBgPlugin = {
+                id: "evalBackground",
+                beforeDraw(chart) {
+                    const { ctx, chartArea, scales } = chart;
+                    if (!chartArea) return;
+                    const { left, right, top, bottom } = chartArea;
+                    const zeroY = scales.y.getPixelForValue(0);
+                    ctx.save();
+                    ctx.fillStyle = "rgba(220, 220, 220, 0.45)";
+                    ctx.fillRect(left, top, right - left, Math.max(0, Math.min(zeroY, bottom) - top));
+                    ctx.fillStyle = "rgba(50, 50, 50, 0.35)";
+                    ctx.fillRect(left, Math.max(top, zeroY), right - left, Math.max(0, bottom - Math.max(top, zeroY)));
+                    ctx.restore();
+                }
+            };
+
+            const evalCanvas = document.getElementById("evalChart");
+            if (evalCanvas && evalValues.length > 0) {
+                new Chart(evalCanvas, {
+                    type: "line",
+                    plugins: [evalBgPlugin],
+                    data: {
+                        labels: moveLabels,
+                        datasets: [{
+                            label: "Évaluation (du côté Blanc)",
+                            data: evalValues,
+                            borderColor: "#007bff",
+                            borderWidth: 2,
+                            pointRadius: 3,
+                            pointHoverRadius: 5,
+                            pointBackgroundColor: evalValues.map(v => v >= 0 ? "#555" : "#eee"),
+                            pointBorderColor: evalValues.map(v => v >= 0 ? "#555" : "#eee"),
+                            tension: 0.3,
+                            fill: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: "index", intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label(ctx) {
+                                        const raw = rawEvals[ctx.dataIndex];
+                                        return " Éval : " + raw;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: { display: true, text: "Coup" },
+                                ticks: {
+                                    maxTicksLimit: 30,
+                                    autoSkip: true
+                                }
+                            },
+                            y: {
+                                title: { display: true, text: "Évaluation" },
+                                min: -10,
+                                max: 10,
+                                ticks: {
+                                    stepSize: 1,
+                                    callback(v) {
+                                        if (v === 10) return "Mat ♙";
+                                        if (v === -10) return "Mat ♟";
+                                        return v > 0 ? "+" + v : v;
+                                    }
+                                },
+                                grid: {
+                                    color(ctx) {
+                                        return ctx.tick.value === 0 ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.1)";
+                                    },
+                                    lineWidth(ctx) {
+                                        return ctx.tick.value === 0 ? 2 : 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+
+    <script>
+        (function () {
+            const pieceToUnicode = {
+                p: "♟", r: "♜", n: "♞", b: "♝", q: "♛", k: "♚",
+                P: "♙", R: "♖", N: "♘", B: "♗", Q: "♕", K: "♔"
+            };
+
+            function expandFenPlacement(placement) {
+                const rows = placement.split("/");
+                if (rows.length !== 8) {
+                    return null;
+                }
+
+                const board = [];
+                for (const row of rows) {
+                    const squares = [];
+                    for (const token of row) {
+                        const digit = Number(token);
+                        if (!Number.isNaN(digit) && digit >= 1 && digit <= 8) {
+                            for (let i = 0; i < digit; i += 1) {
+                                squares.push("");
+                            }
+                        } else {
+                            squares.push(token);
+                        }
+                    }
+                    if (squares.length !== 8) {
+                        return null;
+                    }
+                    board.push(squares);
+                }
+
+                return board;
+            }
+
+            function renderMiniBoard(element) {
+                const fen = element.dataset.fen || "";
+                const fromSquare = (element.dataset.from || "").toLowerCase();
+                const toSquare = (element.dataset.to || "").toLowerCase();
+                const placement = fen.split(" ")[0];
+                const board = expandFenPlacement(placement);
+                if (!board) {
+                    element.outerHTML = '<div class="mini-board-empty">FEN invalide</div>';
+                    return;
+                }
+
+                const squareToIndex = (square) => {
+                    if (!/^[a-h][1-8]$/.test(square)) {
+                        return -1;
+                    }
+                    const file = square.charCodeAt(0) - 97;
+                    const rank = Number(square[1]);
+                    return (8 - rank) * 8 + file;
+                };
+
+                const fromIndex = squareToIndex(fromSquare);
+                const toIndex = squareToIndex(toSquare);
+
+                for (let rank = 0; rank < 8; rank += 1) {
+                    for (let file = 0; file < 8; file += 1) {
+                        const square = document.createElement("div");
+                        square.className = "mini-square " + ((rank + file) % 2 === 0 ? "light" : "dark");
+                        const index = rank * 8 + file;
+                        if (index === fromIndex) {
+                            square.classList.add("highlight-from");
+                        }
+                        if (index === toIndex) {
+                            square.classList.add("highlight-to");
+                        }
+                        const piece = board[rank][file];
+                        square.textContent = pieceToUnicode[piece] || "";
+                        element.appendChild(square);
+                    }
+                }
+            }
+
+            document.querySelectorAll(".mini-board[data-fen]").forEach(renderMiniBoard);
+        })();
+    </script>
+</body>
+</html>

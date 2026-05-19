@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            margin-right: 15px;
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav-links a:hover {
+            background-color: #0056b3;
+        }
+        .stat-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #007bff;
+            margin: 10px 0;
+        }
+        .stat-label {
+            font-size: 1.1em;
+            color: #666;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .chart-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .bar-label {
+            width: 150px;
+            font-weight: bold;
+        }
+        .bar-fill {
+            flex-grow: 1;
+            height: 30px;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>📊 Statistiques Globales</h1>
+    
+    <div class="nav-links">
+        <a href="/">🏠 Accueil</a>
+        <a href="/history">📋 Historique</a>
+    </div>
+    
+    <div class="grid">
+        <div class="stat-card">
+            <div class="stat-label">Parties Analysées</div>
+            <div class="stat-value">{{ stats.total_games }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Coups Analysés</div>
+            <div class="stat-value">{{ stats.total_moves }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Temps d'Analyse Moyen</div>
+            <div class="stat-value">{{ "%.1f"|format(stats.avg_analysis_time_seconds) }}<span style="font-size: 0.5em;"> s</span></div>
+        </div>
+    </div>
+    
+    {% if stats.move_categories %}
+    <div class="chart-container">
+        <h2>Distribution des Erreurs de Coups</h2>
+        {% set total_errors = stats.move_categories.values() | sum %}
+        {% for category, count in stats.move_categories.items() | sort %}
+            {% set percentage = (count / total_errors * 100) if total_errors > 0 else 0 %}
+            <div class="bar">
+                <div class="bar-label">{{ category }}</div>
+                <div class="bar-fill" style="width: {{ percentage }}%;">
+                    {{ count }} ({{ "%.1f"|format(percentage) }}%)
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    {% if stats.engines %}
+    <div class="chart-container">
+        <h2>Moteurs d'Analyse Utilisés</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Moteur</th>
+                    <th>Nombre d'Analyses</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for engine, count in stats.engines.items() | sort %}
+                <tr>
+                    <td>{{ engine }}</td>
+                    <td>{{ count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</body>
+</html>

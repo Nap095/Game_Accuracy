@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historique des Analyses</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            margin-right: 15px;
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .nav-links a:hover {
+            background-color: #0056b3;
+        }
+        .stats {
+            background-color: white;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .pagination {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .pagination a, .pagination span {
+            margin: 0 5px;
+            padding: 8px 12px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .pagination a:hover {
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+        }
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+        .btn-delete:hover {
+            background-color: #a71d2a;
+        }
+    </style>
+</head>
+<body>
+    <h1>📋 Historique des Analyses</h1>
+    
+    <div class="nav-links">
+        <a href="/">🏠 Accueil</a>
+        <a href="/statistics">📊 Statistiques</a>
+    </div>
+    
+    <div class="stats">
+        <h3>Statistiques Globales</h3>
+        <p><strong>Nombre total de parties analysées:</strong> {{ stats.total_games }}</p>
+        <p><strong>Nombre total de coups analysés:</strong> {{ stats.total_moves }}</p>
+        <p><strong>Temps d'analyse moyen:</strong> {{ "%.1f"|format(stats.avg_analysis_time_seconds) }} secondes</p>
+    </div>
+    
+    {% if games %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Événement</th>
+                <th>Blanc</th>
+                <th>Noir</th>
+                <th>Résultat</th>
+                <th>Date d'analyse</th>
+                <th>Moteur</th>
+                <th>Coups</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for game in games %}
+            <tr>
+                <td>#{{ game.game_id }}</td>
+                <td>{{ game.event or "N/A" }}</td>
+                <td>{{ game.white_player or "?" }}</td>
+                <td>{{ game.black_player or "?" }}</td>
+                <td>{{ game.result or "?" }}</td>
+                <td>{{ game.analysis_timestamp[:10] if game.analysis_timestamp else "N/A" }}</td>
+                <td>{{ game.engine_name }} (prof. {{ game.analysis_depth }})</td>
+                <td>{{ game.total_moves_analyzed }}</td>
+                <td>
+                    <a href="/game/{{ game.game_id }}">Détails</a>
+                    &nbsp;
+                    <form method="post" action="/delete_game/{{ game.game_id }}" style="display:inline" onsubmit="return confirm('Supprimer la partie #{{ game.game_id }} ? Cette action est irréversible.')">
+                        <button type="submit" class="btn-delete">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="pagination">
+        {% if current_page > 1 %}
+            <a href="/history?page=1">&laquo; Première</a>
+            <a href="/history?page={{ current_page - 1 }}">&lt; Précédente</a>
+        {% endif %}
+        <span>Page {{ current_page }}</span>
+        <a href="/history?page={{ current_page + 1 }}">Suivante &gt;</a>
+    </div>
+    {% else %}
+    <p>Aucune partie analysée trouvée.</p>
+    {% endif %}
+</body>
+</html>

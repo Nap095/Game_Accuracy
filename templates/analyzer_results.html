@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results</title>
+    {% if progress %}
+    <meta http-equiv="refresh" content="5">
+    {% endif %}
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .move { border: 1px solid #ccc; margin: 10px 0; padding: 10px; }
+        .best { color: green; }
+        .not-best { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Chess Game Analysis Results</h1>
+    {% if progress %}
+        <p>Analysis in progress...</p>
+        <p>Analyzing move {{ progress.current }}/{{ progress.total }}</p>
+        <p>Estimated remaining time: {{ progress.eta_text or 'Calcul en cours...' }}</p>
+    {% elif analyses %}
+    {% for analysis in analyses %}
+    <div class="move">
+        <h3>Move {{ analysis.move_number }} ({{ analysis.color }})</h3>
+        <p><strong>Played Move:</strong> {{ analysis.played_move }}</p>
+        <p><strong>Evaluation after played move:</strong> {{ analysis.played_eval }}</p>
+        <p class="{% if analysis.played_is_best %}best{% else %}not-best{% endif %}">
+            <strong>Played move is best:</strong> {{ 'Yes' if analysis.played_is_best else 'No' }}
+        </p>
+        <p><strong>Number of legal moves:</strong> {{ analysis.legal_moves|length }}</p>
+        <p><strong>Legal moves:</strong> {{ analysis.legal_moves|join(', ') }}</p>
+        <p><strong>Sorted evaluations of legal moves:</strong> 
+            {% for item in analysis.legal_moves_with_eval %}
+                <strong style="color: blue;">{{ item.move }}</strong> -> {{ item.eval }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+        <p><strong>Move accuracy:</strong> {{ analysis.move_accuracy_percent }}%</p>
+        <p><strong>Centipawn loss for this move:</strong> {{ analysis.centipawn_loss|round(2) }} cp{% if analysis.move_category %} ({{ analysis.move_category }}){% endif %}</p>
+        <p><strong>Time spent on this move:</strong> {{ analysis.elapsed_seconds|round(2) }} s</p>
+    </div>
+    {% endfor %}
+    <div class="move">
+        <h3>Total Centipawn Loss</h3>
+        <p><strong>White total loss:</strong> {{ total_loss_white|round(2) }} cp</p>
+        <p><strong>Black total loss:</strong> {{ total_loss_black|round(2) }} cp</p>
+    </div>
+    <div class="move">
+        <h3>Average Move Accuracy</h3>
+        <p><strong>White average accuracy:</strong> {{ avg_accuracy_white|round(2) }}%</p>
+        <p><strong>Black average accuracy:</strong> {{ avg_accuracy_black|round(2) }}%</p>
+    </div>
+    <div class="move">
+        <h3>Move Categories Summary</h3>
+        <table>
+            <tr>
+                <th>Category</th>
+                <th>White</th>
+                <th>Black</th>
+            </tr>
+            <tr>
+                <td>Imprécision</td>
+                <td>{{ white_categories.Imprécision }}</td>
+                <td>{{ black_categories.Imprécision }}</td>
+            </tr>
+            <tr>
+                <td>Erreur</td>
+                <td>{{ white_categories.Erreur }}</td>
+                <td>{{ black_categories.Erreur }}</td>
+            </tr>
+            <tr>
+                <td>Gaffe</td>
+                <td>{{ white_categories.Gaffe }}</td>
+                <td>{{ black_categories.Gaffe }}</td>
+            </tr>
+        </table>
+    </div>
+    <div class="move">
+        <h3>Analysis Run Summary</h3>
+        {% if analysis_duration_seconds is not none %}
+        <p><strong>Total analysis time (from Start Analysis click):</strong> {{ analysis_duration_seconds|round(2) }} s</p>
+        {% endif %}
+        <p><strong>Engine name/version:</strong> {{ analysis_params.engine_name_version or 'Unknown engine' }}</p>
+        <p><strong>Analysis Depth:</strong> {{ analysis_params.depth }}</p>
+        <p><strong>Threads:</strong> {{ analysis_params.threads }}</p>
+        <p><strong>Hash:</strong> {{ analysis_params.hash_mb }} MB</p>
+        <p><strong>Fast mode (MultiPV):</strong> {{ 'On' if analysis_params.fast_mode else 'Off' }}</p>
+        <p><strong>MultiPV cap:</strong> {{ analysis_params.max_multipv }}</p>
+    </div>
+    {% else %}
+        <p>No results available.</p>
+    {% endif %}
+</body>
+</html>
